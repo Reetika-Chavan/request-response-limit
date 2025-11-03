@@ -8,8 +8,14 @@ export async function GET() {
     status: 'healthy',
     timestamp: new Date().toISOString(),
     limits: {
-      request: '128 KB',
-      response: '6 MB',
+      request: {
+        headers: '10 KB',
+        body: '128 KB',
+      },
+      response: {
+        headers: '32 KB',
+        body: '6 MB',
+      },
     },
     endpoints: {
       testRequest: '/api/limits/test-request',

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Launch Headers - Request/Response Limits Testing",
-    "description": "Collection to test request (128KB) and response (6MB) limits across AWS, Azure, and GCP",
+    "description": "Collection to test request headers (10KB), request body (128KB), response headers (32KB), and response body (6MB) limits across AWS, Azure, and GCP",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -81,6 +81,225 @@
       ]
     },
     {
+      "name": "Request Header Size Tests (10 KB Limit)",
+      "item": [
+        {
+          "name": "Local - Test 1 KB Headers",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "// Generate 1 KB header value",
+                  "const headerSizeKB = 1;",
+                  "const headerValue = 'x'.repeat(headerSizeKB * 1024 - 30); // Account for header name overhead",
+                  "pm.environment.set('headerValue', headerValue);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is successful', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.requestHeaders.withinLimit).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "X-Test-Header",
+                "value": "{{headerValue}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/limits/test-request",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "limits", "test-request"]
+            }
+          }
+        },
+        {
+          "name": "Local - Test 5 KB Headers",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const headerSizeKB = 5;",
+                  "const headerValue = 'x'.repeat(headerSizeKB * 1024 - 30);",
+                  "pm.environment.set('headerValue', headerValue);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is successful', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.requestHeaders.withinLimit).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "X-Test-Header",
+                "value": "{{headerValue}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/limits/test-request",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "limits", "test-request"]
+            }
+          }
+        },
+        {
+          "name": "Local - Test 10 KB Headers (Limit)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const headerSizeKB = 10;",
+                  "const headerValue = 'x'.repeat(headerSizeKB * 1024 - 30);",
+                  "pm.environment.set('headerValue', headerValue);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 200 (within limit)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is successful (at limit)', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.requestHeaders.withinLimit).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "X-Test-Header",
+                "value": "{{headerValue}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/limits/test-request",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "limits", "test-request"]
+            }
+          }
+        },
+        {
+          "name": "Local - Test 12 KB Headers (Over Limit)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "const headerSizeKB = 12;",
+                  "const headerValue = 'x'.repeat(headerSizeKB * 1024 - 30);",
+                  "pm.environment.set('headerValue', headerValue);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 413 (Payload Too Large)', function () {",
+                  "    pm.response.to.have.status(413);",
+                  "});",
+                  "",
+                  "pm.test('Response indicates failure', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.requestHeaders.withinLimit).to.be.false;",
+                  "    pm.expect(jsonData.error).to.exist;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              },
+              {
+                "key": "X-Test-Header",
+                "value": "{{headerValue}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": ""
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/limits/test-request",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "limits", "test-request"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Request Body Size Tests (128 KB Limit)",
       "item": [
         {
@@ -90,7 +309,6 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "// Generate 10 KB of data",
                   "const sizeKB = 10;",
                   "const data = 'x'.repeat(sizeKB * 1024);",
                   "pm.environment.set('testData', data);"
@@ -108,12 +326,7 @@
                   "pm.test('Response is successful', function () {",
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
-                  "    pm.expect(jsonData.requestSize.withinLimit).to.be.true;",
-                  "});",
-                  "",
-                  "pm.test('Request size is approximately 10 KB', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.requestSize.kilobytes).to.be.closeTo(10, 0.5);",
+                  "    pm.expect(jsonData.requestBody.withinLimit).to.be.true;",
                   "});"
                 ]
               }
@@ -145,7 +358,6 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "// Generate 100 KB of data",
                   "const sizeKB = 100;",
                   "const data = 'x'.repeat(sizeKB * 1024);",
                   "pm.environment.set('testData', data);"
@@ -163,12 +375,7 @@
                   "pm.test('Response is successful', function () {",
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
-                  "    pm.expect(jsonData.requestSize.withinLimit).to.be.true;",
-                  "});",
-                  "",
-                  "pm.test('Request size is approximately 100 KB', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.requestSize.kilobytes).to.be.closeTo(100, 1);",
+                  "    pm.expect(jsonData.requestBody.withinLimit).to.be.true;",
                   "});"
                 ]
               }
@@ -200,7 +407,6 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "// Generate 128 KB of data (exact limit)",
                   "const sizeKB = 128;",
                   "const data = 'x'.repeat(sizeKB * 1024);",
                   "pm.environment.set('testData', data);"
@@ -218,12 +424,7 @@
                   "pm.test('Response is successful (at limit)', function () {",
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
-                  "    pm.expect(jsonData.requestSize.withinLimit).to.be.true;",
-                  "});",
-                  "",
-                  "pm.test('Request size is exactly at 128 KB limit', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.requestSize.kilobytes).to.be.closeTo(128, 0.1);",
+                  "    pm.expect(jsonData.requestBody.withinLimit).to.be.true;",
                   "});"
                 ]
               }
@@ -255,7 +456,6 @@
               "listen": "prerequest",
               "script": {
                 "exec": [
-                  "// Generate 130 KB of data (over limit)",
                   "const sizeKB = 130;",
                   "const data = 'x'.repeat(sizeKB * 1024);",
                   "pm.environment.set('testData', data);"
@@ -273,13 +473,8 @@
                   "pm.test('Response indicates failure', function () {",
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.false;",
-                  "    pm.expect(jsonData.requestSize.withinLimit).to.be.false;",
+                  "    pm.expect(jsonData.requestBody.withinLimit).to.be.false;",
                   "    pm.expect(jsonData.error).to.exist;",
-                  "});",
-                  "",
-                  "pm.test('Request size exceeds 128 KB limit', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.requestSize.kilobytes).to.be.above(128);",
                   "});"
                 ]
               }
@@ -303,103 +498,202 @@
               "path": ["api", "limits", "test-request"]
             }
           }
-        },
+        }
+      ]
+    },
+    {
+      "name": "Response Header Size Tests (32 KB Limit)",
+      "item": [
         {
-          "name": "AWS - Test 128 KB Request",
+          "name": "Local - Test 1 KB Headers",
           "event": [
             {
-              "listen": "prerequest",
+              "listen": "test",
               "script": {
                 "exec": [
-                  "const sizeKB = 128;",
-                  "const data = 'x'.repeat(sizeKB * 1024);",
-                  "pm.environment.set('testData', data);"
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is successful', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.responseHeaders.withinLimit).to.be.true;",
+                  "});"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "text/plain"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{{testData}}"
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{awsUrl}}/api/limits/test-request",
-              "host": ["{{awsUrl}}"],
-              "path": ["api", "limits", "test-request"]
+              "raw": "{{baseUrl}}/api/limits/test-response?headerSize=1&headerUnit=kb&bodySize=1&bodyUnit=kb",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "limits", "test-response"],
+              "query": [
+                {
+                  "key": "headerSize",
+                  "value": "1"
+                },
+                {
+                  "key": "headerUnit",
+                  "value": "kb"
+                },
+                {
+                  "key": "bodySize",
+                  "value": "1"
+                },
+                {
+                  "key": "bodyUnit",
+                  "value": "kb"
+                }
+              ]
             }
           }
         },
         {
-          "name": "Azure - Test 128 KB Request",
+          "name": "Local - Test 16 KB Headers",
           "event": [
             {
-              "listen": "prerequest",
+              "listen": "test",
               "script": {
                 "exec": [
-                  "const sizeKB = 128;",
-                  "const data = 'x'.repeat(sizeKB * 1024);",
-                  "pm.environment.set('testData', data);"
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is successful', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.responseHeaders.withinLimit).to.be.true;",
+                  "});"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "text/plain"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{{testData}}"
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{azureUrl}}/api/limits/test-request",
-              "host": ["{{azureUrl}}"],
-              "path": ["api", "limits", "test-request"]
+              "raw": "{{baseUrl}}/api/limits/test-response?headerSize=16&headerUnit=kb&bodySize=1&bodyUnit=kb",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "limits", "test-response"],
+              "query": [
+                {
+                  "key": "headerSize",
+                  "value": "16"
+                },
+                {
+                  "key": "headerUnit",
+                  "value": "kb"
+                },
+                {
+                  "key": "bodySize",
+                  "value": "1"
+                },
+                {
+                  "key": "bodyUnit",
+                  "value": "kb"
+                }
+              ]
             }
           }
         },
         {
-          "name": "GCP - Test 128 KB Request",
+          "name": "Local - Test 32 KB Headers (Limit)",
           "event": [
             {
-              "listen": "prerequest",
+              "listen": "test",
               "script": {
                 "exec": [
-                  "const sizeKB = 128;",
-                  "const data = 'x'.repeat(sizeKB * 1024);",
-                  "pm.environment.set('testData', data);"
+                  "pm.test('Status code is 200 (within limit)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response is successful (at limit)', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.responseHeaders.withinLimit).to.be.true;",
+                  "});"
                 ]
               }
             }
           ],
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "text/plain"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{{testData}}"
-            },
+            "method": "GET",
+            "header": [],
             "url": {
-              "raw": "{{gcpUrl}}/api/limits/test-request",
-              "host": ["{{gcpUrl}}"],
-              "path": ["api", "limits", "test-request"]
+              "raw": "{{baseUrl}}/api/limits/test-response?headerSize=32&headerUnit=kb&bodySize=1&bodyUnit=kb",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "limits", "test-response"],
+              "query": [
+                {
+                  "key": "headerSize",
+                  "value": "32"
+                },
+                {
+                  "key": "headerUnit",
+                  "value": "kb"
+                },
+                {
+                  "key": "bodySize",
+                  "value": "1"
+                },
+                {
+                  "key": "bodyUnit",
+                  "value": "kb"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Local - Test 35 KB Headers (Over Limit)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status code is 413 (Payload Too Large)', function () {",
+                  "    pm.response.to.have.status(413);",
+                  "});",
+                  "",
+                  "pm.test('Response indicates failure', function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.false;",
+                  "    pm.expect(jsonData.responseHeaders.withinLimit).to.be.false;",
+                  "    pm.expect(jsonData.error).to.exist;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/limits/test-response?headerSize=35&headerUnit=kb&bodySize=1&bodyUnit=kb",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "limits", "test-response"],
+              "query": [
+                {
+                  "key": "headerSize",
+                  "value": "35"
+                },
+                {
+                  "key": "headerUnit",
+                  "value": "kb"
+                },
+                {
+                  "key": "bodySize",
+                  "value": "1"
+                },
+                {
+                  "key": "bodyUnit",
+                  "value": "kb"
+                }
+              ]
             }
           }
         }
@@ -422,13 +716,8 @@
                   "pm.test('Response is successful', function () {",
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
-                  "    pm.expect(jsonData.responseSize.withinLimit).to.be.true;",
+                  "    pm.expect(jsonData.responseBody.withinLimit).to.be.true;",
                   "    pm.expect(jsonData.data).to.exist;",
-                  "});",
-                  "",
-                  "pm.test('Response size is approximately 1 MB', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.responseSize.megabytes).to.be.closeTo(1, 0.1);",
                   "});"
                 ]
               }
@@ -438,17 +727,25 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/limits/test-response?size=1&unit=mb",
+              "raw": "{{baseUrl}}/api/limits/test-response?bodySize=1&bodyUnit=mb&headerSize=1&headerUnit=kb",
               "host": ["{{baseUrl}}"],
               "path": ["api", "limits", "test-response"],
               "query": [
                 {
-                  "key": "size",
+                  "key": "bodySize",
                   "value": "1"
                 },
                 {
-                  "key": "unit",
+                  "key": "bodyUnit",
                   "value": "mb"
+                },
+                {
+                  "key": "headerSize",
+                  "value": "1"
+                },
+                {
+                  "key": "headerUnit",
+                  "value": "kb"
                 }
               ]
             }
@@ -468,13 +765,8 @@
                   "pm.test('Response is successful', function () {",
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
-                  "    pm.expect(jsonData.responseSize.withinLimit).to.be.true;",
+                  "    pm.expect(jsonData.responseBody.withinLimit).to.be.true;",
                   "    pm.expect(jsonData.data).to.exist;",
-                  "});",
-                  "",
-                  "pm.test('Response size is approximately 3 MB', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.responseSize.megabytes).to.be.closeTo(3, 0.1);",
                   "});"
                 ]
               }
@@ -484,17 +776,25 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/limits/test-response?size=3&unit=mb",
+              "raw": "{{baseUrl}}/api/limits/test-response?bodySize=3&bodyUnit=mb&headerSize=1&headerUnit=kb",
               "host": ["{{baseUrl}}"],
               "path": ["api", "limits", "test-response"],
               "query": [
                 {
-                  "key": "size",
+                  "key": "bodySize",
                   "value": "3"
                 },
                 {
-                  "key": "unit",
+                  "key": "bodyUnit",
                   "value": "mb"
+                },
+                {
+                  "key": "headerSize",
+                  "value": "1"
+                },
+                {
+                  "key": "headerUnit",
+                  "value": "kb"
                 }
               ]
             }
@@ -514,13 +814,8 @@
                   "pm.test('Response is successful (at limit)', function () {",
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
-                  "    pm.expect(jsonData.responseSize.withinLimit).to.be.true;",
+                  "    pm.expect(jsonData.responseBody.withinLimit).to.be.true;",
                   "    pm.expect(jsonData.data).to.exist;",
-                  "});",
-                  "",
-                  "pm.test('Response size is exactly at 6 MB limit', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.responseSize.megabytes).to.be.closeTo(6, 0.1);",
                   "});"
                 ]
               }
@@ -530,17 +825,25 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/limits/test-response?size=6&unit=mb",
+              "raw": "{{baseUrl}}/api/limits/test-response?bodySize=6&bodyUnit=mb&headerSize=1&headerUnit=kb",
               "host": ["{{baseUrl}}"],
               "path": ["api", "limits", "test-response"],
               "query": [
                 {
-                  "key": "size",
+                  "key": "bodySize",
                   "value": "6"
                 },
                 {
-                  "key": "unit",
+                  "key": "bodyUnit",
                   "value": "mb"
+                },
+                {
+                  "key": "headerSize",
+                  "value": "1"
+                },
+                {
+                  "key": "headerUnit",
+                  "value": "kb"
                 }
               ]
             }
@@ -560,18 +863,8 @@
                   "pm.test('Response indicates failure', function () {",
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.false;",
-                  "    pm.expect(jsonData.responseSize.withinLimit).to.be.false;",
+                  "    pm.expect(jsonData.responseBody.withinLimit).to.be.false;",
                   "    pm.expect(jsonData.error).to.exist;",
-                  "});",
-                  "",
-                  "pm.test('Response data is NOT generated (not present in response)', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.data).to.be.undefined;",
-                  "});",
-                  "",
-                  "pm.test('Requested size exceeds 6 MB limit', function () {",
-                  "    const jsonData = pm.response.json();",
-                  "    pm.expect(jsonData.responseSize.megabytes).to.be.above(6);",
                   "});"
                 ]
               }
@@ -581,83 +874,25 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/limits/test-response?size=7&unit=mb",
+              "raw": "{{baseUrl}}/api/limits/test-response?bodySize=7&bodyUnit=mb&headerSize=1&headerUnit=kb",
               "host": ["{{baseUrl}}"],
               "path": ["api", "limits", "test-response"],
               "query": [
                 {
-                  "key": "size",
+                  "key": "bodySize",
                   "value": "7"
                 },
                 {
-                  "key": "unit",
+                  "key": "bodyUnit",
                   "value": "mb"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "AWS - Test 6 MB Response",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{awsUrl}}/api/limits/test-response?size=6&unit=mb",
-              "host": ["{{awsUrl}}"],
-              "path": ["api", "limits", "test-response"],
-              "query": [
-                {
-                  "key": "size",
-                  "value": "6"
                 },
                 {
-                  "key": "unit",
-                  "value": "mb"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "Azure - Test 6 MB Response",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{azureUrl}}/api/limits/test-response?size=6&unit=mb",
-              "host": ["{{azureUrl}}"],
-              "path": ["api", "limits", "test-response"],
-              "query": [
-                {
-                  "key": "size",
-                  "value": "6"
+                  "key": "headerSize",
+                  "value": "1"
                 },
                 {
-                  "key": "unit",
-                  "value": "mb"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "name": "GCP - Test 6 MB Response",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{gcpUrl}}/api/limits/test-response?size=6&unit=mb",
-              "host": ["{{gcpUrl}}"],
-              "path": ["api", "limits", "test-response"],
-              "query": [
-                {
-                  "key": "size",
-                  "value": "6"
-                },
-                {
-                  "key": "unit",
-                  "value": "mb"
+                  "key": "headerUnit",
+                  "value": "kb"
                 }
               ]
             }

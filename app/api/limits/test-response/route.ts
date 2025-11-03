@@ -1,51 +1,80 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
- * Test endpoint to verify response body size limits
- * Expected limit: 6 MB
+ * Test endpoint to verify response header and body size limits
+ * Expected limits:
+ * - Headers: 32 KB
+ * - Body: 6 MB
  * 
  * Query params:
- * - size: Size in KB (default: 100 KB)
- * - unit: 'kb' or 'mb' (default: 'kb')
+ * - bodySize: Body size in KB (default: 100 KB)
+ * - bodyUnit: 'kb' or 'mb' for body (default: 'kb')
+ * - headerSize: Header size in KB (default: 1 KB)
+ * - headerUnit: 'kb' for headers (default: 'kb')
  */
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const sizeParam = searchParams.get('size') || '100';
-    const unit = searchParams.get('unit') || 'kb';
+    const bodySizeParam = searchParams.get('bodySize') || '100';
+    const bodyUnit = searchParams.get('bodyUnit') || 'kb';
+    const headerSizeParam = searchParams.get('headerSize') || '1';
+    const headerUnit = searchParams.get('headerUnit') || 'kb';
 
-    let sizeInBytes: number;
-    if (unit.toLowerCase() === 'mb') {
-      sizeInBytes = parseFloat(sizeParam) * 1024 * 1024;
+    // Calculate body size in bytes
+    let bodySizeInBytes: number;
+    if (bodyUnit.toLowerCase() === 'mb') {
+      bodySizeInBytes = parseFloat(bodySizeParam) * 1024 * 1024;
     } else {
-      sizeInBytes = parseFloat(sizeParam) * 1024;
+      bodySizeInBytes = parseFloat(bodySizeParam) * 1024;
     }
 
-    // Validate size doesn't exceed 10MB (safety limit)
-    const maxSize = 10 * 1024 * 1024;
-    if (sizeInBytes > maxSize) {
+    // Calculate header size in bytes (headers can only be KB)
+    const headerSizeInBytes = parseFloat(headerSizeParam) * 1024;
+
+    // Validate sizes don't exceed safety limits
+    const maxBodySize = 10 * 1024 * 1024; // 10 MB safety limit
+    const maxHeaderSize = 50 * 1024; // 50 KB safety limit
+
+    if (bodySizeInBytes > maxBodySize) {
       return NextResponse.json(
         {
           success: false,
-          error: `Requested size exceeds safety limit of ${maxSize / 1024 / 1024} MB`,
+          error: `Requested body size exceeds safety limit of ${maxBodySize / 1024 / 1024} MB`,
         },
         { status: 400 }
       );
     }
 
-    const limitBytes = 6 * 1024 * 1024; // 6 MB limit
-
-    // Check if requested size exceeds limit before generating response
-    if (sizeInBytes > limitBytes) {
+    if (headerSizeInBytes > maxHeaderSize) {
       return NextResponse.json(
         {
           success: false,
-          error: 'Response size exceeds limit',
-          message: `Requested response size (${parseFloat((sizeInBytes / 1024 / 1024).toFixed(2))} MB) exceeds the limit of 6 MB`,
-          responseSize: {
-            bytes: sizeInBytes,
-            kilobytes: parseFloat((sizeInBytes / 1024).toFixed(2)),
-            megabytes: parseFloat((sizeInBytes / 1024 / 1024).toFixed(2)),
+          error: `Requested header size exceeds safety limit of ${maxHeaderSize / 1024} KB`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const bodyLimitBytes = 6 * 1024 * 1024; // 6 MB limit
+    const headerLimitBytes = 32 * 1024; // 32 KB limit
+
+    // Check if requested body size exceeds limit before generating response
+    if (bodySizeInBytes > bodyLimitBytes) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Response body size exceeds limit',
+          message: `Requested response body size (${parseFloat((bodySizeInBytes / 1024 / 1024).toFixed(2))} MB) exceeds the limit of 6 MB`,
+          responseHeaders: {
+            bytes: headerSizeInBytes,
+            kilobytes: parseFloat((headerSizeInBytes / 1024).toFixed(2)),
+            limit: '32 KB',
+            withinLimit: headerSizeInBytes <= headerLimitBytes,
+          },
+          responseBody: {
+            bytes: bodySizeInBytes,
+            kilobytes: parseFloat((bodySizeInBytes / 1024).toFixed(2)),
+            megabytes: parseFloat((bodySizeInBytes / 1024 / 1024).toFixed(2)),
             limit: '6 MB',
             withinLimit: false,
           },
@@ -55,27 +84,68 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Generate data of the requested size
-    // Each character is 1 byte, so we need 'sizeInBytes' characters
-    const data = 'x'.repeat(Math.floor(sizeInBytes));
-    
-    const responseSize = new Blob([data]).size;
-    const responseSizeKB = responseSize / 1024;
-    const responseSizeMB = responseSize / 1024 / 1024;
+    // Check if requested header size exceeds limit before generating response
+    if (headerSizeInBytes > headerLimitBytes) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Response headers size exceeds limit',
+          message: `Requested response headers size (${parseFloat((headerSizeInBytes / 1024).toFixed(2))} KB) exceeds the limit of 32 KB`,
+          responseHeaders: {
+            bytes: headerSizeInBytes,
+            kilobytes: parseFloat((headerSizeInBytes / 1024).toFixed(2)),
+            limit: '32 KB',
+            withinLimit: false,
+          },
+          responseBody: {
+            bytes: bodySizeInBytes,
+            kilobytes: parseFloat((bodySizeInBytes / 1024).toFixed(2)),
+            megabytes: parseFloat((bodySizeInBytes / 1024 / 1024).toFixed(2)),
+            limit: '6 MB',
+            withinLimit: bodySizeInBytes <= bodyLimitBytes,
+          },
+          timestamp: new Date().toISOString(),
+        },
+        { status: 413 }
+      );
+    }
 
-    return NextResponse.json({
+    // Generate headers of the requested size
+    const headers = generateHeadersOfSize(headerSizeInBytes);
+
+    // Generate data of the requested size
+    const data = 'x'.repeat(Math.floor(bodySizeInBytes));
+    
+    const actualBodySize = new Blob([data]).size;
+    const actualBodySizeKB = actualBodySize / 1024;
+    const actualBodySizeMB = actualBodySize / 1024 / 1024;
+
+    const response = NextResponse.json({
       success: true,
       message: 'Response generated successfully',
-      responseSize: {
-        bytes: responseSize,
-        kilobytes: parseFloat(responseSizeKB.toFixed(2)),
-        megabytes: parseFloat(responseSizeMB.toFixed(2)),
+      responseHeaders: {
+        bytes: headerSizeInBytes,
+        kilobytes: parseFloat((headerSizeInBytes / 1024).toFixed(2)),
+        limit: '32 KB',
+        withinLimit: true,
+      },
+      responseBody: {
+        bytes: actualBodySize,
+        kilobytes: parseFloat(actualBodySizeKB.toFixed(2)),
+        megabytes: parseFloat(actualBodySizeMB.toFixed(2)),
         limit: '6 MB',
         withinLimit: true,
       },
       data: data, // The actual data payload
       timestamp: new Date().toISOString(),
     });
+
+    // Add the generated headers to the response
+    Object.entries(headers).forEach(([key, value]) => {
+      response.headers.set(key, value);
+    });
+
+    return response;
   } catch (error: any) {
     return NextResponse.json(
       {
@@ -89,15 +159,57 @@ export async function GET(request: NextRequest) {
 
 export async function POST() {
   return NextResponse.json({
-    message: 'Use GET method to test response body size limits',
-    expectedLimit: '6 MB',
+    message: 'Use GET method to test response header and body size limits',
+    limits: {
+      headers: '32 KB',
+      body: '6 MB',
+    },
     endpoint: '/api/limits/test-response',
-    usage: 'GET /api/limits/test-response?size=100&unit=kb',
+    usage: 'GET /api/limits/test-response?bodySize=100&bodyUnit=kb&headerSize=1&headerUnit=kb',
     examples: [
-      '?size=100&unit=kb - 100 KB response',
-      '?size=1&unit=mb - 1 MB response',
-      '?size=6&unit=mb - 6 MB response (limit test)',
+      '?bodySize=100&bodyUnit=kb&headerSize=1&headerUnit=kb - 100 KB body, 1 KB headers',
+      '?bodySize=1&bodyUnit=mb&headerSize=10&headerUnit=kb - 1 MB body, 10 KB headers',
+      '?bodySize=6&bodyUnit=mb&headerSize=32&headerUnit=kb - 6 MB body, 32 KB headers (limit test)',
     ],
   });
+}
+
+/**
+ * Generate headers that total approximately the requested size in bytes
+ */
+function generateHeadersOfSize(targetSize: number): Record<string, string> {
+  const headers: Record<string, string> = {};
+  let currentSize = 0;
+  let headerIndex = 0;
+
+  // Each header entry contributes: "X-Custom-Header-N: value\r\n"
+  // Minimum overhead per header is about 25 bytes (for header name and formatting)
+  const minHeaderOverhead = 25;
+  const remainingSize = targetSize - minHeaderOverhead;
+
+  if (remainingSize <= 0) {
+    return headers;
+  }
+
+  // Create a single large header to reach the target size
+  const headerValueSize = remainingSize - minHeaderOverhead;
+  if (headerValueSize > 0) {
+    const headerValue = 'x'.repeat(Math.max(0, Math.floor(headerValueSize)));
+    headers[`X-Custom-Header-${headerIndex}`] = headerValue;
+    currentSize += Buffer.byteLength(`X-Custom-Header-${headerIndex}: ${headerValue}\r\n`, 'utf8');
+  }
+
+  // If we still need more size, add additional headers
+  while (currentSize < targetSize && headerIndex < 100) {
+    headerIndex++;
+    const remaining = targetSize - currentSize - minHeaderOverhead;
+    if (remaining <= 0) break;
+
+    const headerValue = 'x'.repeat(Math.max(0, Math.floor(remaining)));
+    headers[`X-Custom-Header-${headerIndex}`] = headerValue;
+    currentSize += Buffer.byteLength(`X-Custom-Header-${headerIndex}: ${headerValue}\r\n`, 'utf8');
+  }
+
+  return headers;
 }
 
