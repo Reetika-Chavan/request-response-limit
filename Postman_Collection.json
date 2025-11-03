@@ -519,6 +519,8 @@
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.responseHeaders.withinLimit).to.be.true;",
+                  "    pm.expect(jsonData.responseHeaders.headers).to.exist;",
+                  "    pm.expect(jsonData.responseBody.data).to.exist;",
                   "});"
                 ]
               }
@@ -567,6 +569,8 @@
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.responseHeaders.withinLimit).to.be.true;",
+                  "    pm.expect(jsonData.responseHeaders.headers).to.exist;",
+                  "    pm.expect(jsonData.responseBody.data).to.exist;",
                   "});"
                 ]
               }
@@ -615,6 +619,8 @@
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.responseHeaders.withinLimit).to.be.true;",
+                  "    pm.expect(jsonData.responseHeaders.headers).to.exist;",
+                  "    pm.expect(jsonData.responseBody.data).to.exist;",
                   "});"
                 ]
               }
@@ -717,7 +723,8 @@
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.responseBody.withinLimit).to.be.true;",
-                  "    pm.expect(jsonData.data).to.exist;",
+                  "    pm.expect(jsonData.responseBody.data).to.exist;",
+                  "    pm.expect(jsonData.responseHeaders.headers).to.exist;",
                   "});"
                 ]
               }
@@ -766,7 +773,8 @@
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.responseBody.withinLimit).to.be.true;",
-                  "    pm.expect(jsonData.data).to.exist;",
+                  "    pm.expect(jsonData.responseBody.data).to.exist;",
+                  "    pm.expect(jsonData.responseHeaders.headers).to.exist;",
                   "});"
                 ]
               }
@@ -815,7 +823,8 @@
                   "    const jsonData = pm.response.json();",
                   "    pm.expect(jsonData.success).to.be.true;",
                   "    pm.expect(jsonData.responseBody.withinLimit).to.be.true;",
-                  "    pm.expect(jsonData.data).to.exist;",
+                  "    pm.expect(jsonData.responseBody.data).to.exist;",
+                  "    pm.expect(jsonData.responseHeaders.headers).to.exist;",
                   "});"
                 ]
               }
@@ -902,4 +911,3 @@
     }
   ]
 }
-
