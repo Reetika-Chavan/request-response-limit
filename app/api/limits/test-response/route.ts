@@ -116,29 +116,76 @@ export async function GET(request: NextRequest) {
     // Generate data of the requested size
     const data = 'x'.repeat(Math.floor(bodySizeInBytes));
     
-    const actualBodySize = new Blob([data]).size;
-    const actualBodySizeKB = actualBodySize / 1024;
-    const actualBodySizeMB = actualBodySize / 1024 / 1024;
-
-    const response = NextResponse.json({
+    // Create initial response payload structure
+    const responsePayload: any = {
       success: true,
       message: 'Response generated successfully',
       responseHeaders: {
         bytes: headerSizeInBytes,
         kilobytes: parseFloat((headerSizeInBytes / 1024).toFixed(2)),
         limit: '32 KB',
-        withinLimit: true,
+        withinLimit: headerSizeInBytes <= headerLimitBytes,
       },
       responseBody: {
-        bytes: actualBodySize,
-        kilobytes: parseFloat(actualBodySizeKB.toFixed(2)),
-        megabytes: parseFloat(actualBodySizeMB.toFixed(2)),
+        bytes: 0,
+        kilobytes: 0,
+        megabytes: 0,
         limit: '6 MB',
         withinLimit: true,
       },
-      data: data, // The actual data payload
+      data: data,
       timestamp: new Date().toISOString(),
-    });
+    };
+    
+    // Calculate actual response body size (including JSON structure)
+    // First, estimate size with placeholder values
+    let actualBodySize = new Blob([JSON.stringify(responsePayload)]).size;
+    
+    // Update responseBody with estimated size
+    const actualBodySizeKB = actualBodySize / 1024;
+    const actualBodySizeMB = actualBodySize / 1024 / 1024;
+    
+    // Update responseBody with actual size
+    responsePayload.responseBody = {
+      bytes: actualBodySize,
+      kilobytes: parseFloat(actualBodySizeKB.toFixed(2)),
+      megabytes: parseFloat(actualBodySizeMB.toFixed(2)),
+      limit: '6 MB',
+      withinLimit: true,
+    };
+    
+    // Recalculate size after updating responseBody field (more accurate)
+    actualBodySize = new Blob([JSON.stringify(responsePayload)]).size;
+    const finalBodySizeKB = actualBodySize / 1024;
+    const finalBodySizeMB = actualBodySize / 1024 / 1024;
+    
+    // The requested body size was already validated to be <= bodyLimitBytes at line 62
+    // Since we've already verified the requested data size is within limit, 
+    // we consider it successful even if JSON overhead makes total response slightly larger
+    const requestedWithinLimit = bodySizeInBytes <= bodyLimitBytes;
+    
+    // Update with final calculated size
+    // withinLimit is based on the requested data size (what the user asked for), not total JSON size
+    responsePayload.responseBody = {
+      bytes: actualBodySize,
+      kilobytes: parseFloat(finalBodySizeKB.toFixed(2)),
+      megabytes: parseFloat(finalBodySizeMB.toFixed(2)),
+      limit: '6 MB',
+      withinLimit: requestedWithinLimit, // Based on requested size, not total JSON size
+    };
+    
+    // Success is based on whether the requested size was within limit
+    // We've already validated this earlier, so if we reach here, requested size is valid
+    responsePayload.success = requestedWithinLimit;
+    if (!requestedWithinLimit) {
+      responsePayload.message = 'Response body size exceeds limit';
+      responsePayload.error = `Requested response body size (${parseFloat((bodySizeInBytes / 1024 / 1024).toFixed(2))} MB) exceeds the limit of 6 MB`;
+    }
+
+    const response = NextResponse.json(
+      responsePayload,
+      { status: requestedWithinLimit ? 200 : 413 }
+    );
 
     // Add the generated headers to the response
     Object.entries(headers).forEach(([key, value]) => {
